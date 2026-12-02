@@ -1,15 +1,26 @@
 "use strict";
-define(["dojo/_base/declare", "tukos/objects/BaseClass", "tukos/objects/modeling/modeling", "tukos/utils", "tukos/maths/matrices"], 
-function(declare, BaseClass, modeling, utils, matrices){
+define(["dojo/_base/declare", "tukos/objects/BaseClass", "tukos/objects/modeling/modeling", "tukos/utils"], 
+function(declare, BaseClass, modeling, utils){
 	const g = modeling.constants.g;
 	return declare([BaseClass], {
-		
+		trussProperties: function(element, nodalCoordinates){//ignores optional node, and compute the normalized projection of the truss on each global axis
+			return element.getFromCache('truss', function(){
+				const truss = {length: 0.0}, projectedLengths = [];
+				for (let d = 0; d < nodalCoordinates.length; d++){
+					projectedLengths[d] = nodalCoordinates[d][1] - nodalCoordinates[d][0];
+					truss.length += projectedLengths[d] * projectedLengths[d];
+				}
+				truss.length = Math.sqrt(truss.length);
+				truss.projections = projectedLengths.map((x) => x / truss.length);
+				return truss;
+			});
+		},
 		cSky: function(dimension){
 			const diagIndexes = [], upper = [],  e = this.linearIsotropic.properties.young, nu = this.linearIsotropic.properties.nu;
 			let numShear = 3, numAxial = dimension;
 			switch (this.group.elementType){
 				case 'truss':
-					return {diagIndexes: [1], upper: [e]};
+					return {diagIndexes: [1], upper: [e * this.group.properties.area]};
 				case 'planestress':
 					const f1 = e / (1 - nu * nu), f2 = nu * f1, f3 = e / (2 * (1 + nu)); 	
 					return {diagIndexes: [1,3,4], upper: [f1, f1, f2, f3]};
@@ -37,34 +48,43 @@ function(declare, BaseClass, modeling, utils, matrices){
 					return {diagIndexes: diagIndexes, upper: upper};
 			}
 		},
-		dHDXToB: function(dHDX){
-			const group = this.group, elementType = group.elementType, dimension = group.refEltsDimension;
-			let numShear = 3, numAxial = dimension;	
+		elementNodalCoordinates: function(element, nodalCoordinates){
+			switch (this.group.elementType){
+				case 'truss':
+					const length = this.trussProperties(element, nodalCoordinates).length;
+					return [[0, length]];
+			}
+		},
+		dHDXToB: function(dHDX, rstElementInformation){
+			const group = this.group, elementType = group.elementType, dimension = group.refEltDimension;
+			let numShear = 3, numAxial = dimension, ndof = group.ndof, b;	
 			switch (elementType){
 				case 'truss':
-					for (let n = 0; n < dHDX[0].length; n++){
-						for (let iDof = 0; iDof < group.ndof; iDof++){
-							b.concat(this.truss.projections.map((projection, d) => projection * dHDX[d][n])); 	
-						}
-					}	
-					return b;
+					b = [[]];	
+					if (group.globalDirections.length !== group.refEltDimension){
+						dHDX[0].map(dHDXi => b[0].push(...this.trussProperties(rstElementInformation.element).projections.map((projection, d) => projection * dHDXi)));
+						return b;
+					}else{
+						return dHDX;
+					}
 				case 'axisymmetric':
 					numAxial = 3;
 				case 'planestress':
 				case 'planestrain':
 					numShear = 1;
 				default:
-					const b = utils.vector(numAxial + numShear, () => []);
+					b = utils.vector(numAxial + numShear, () => []);
 					for (let n = 0; n < dHDX[0].length; n++){	
-						for (let d = 0; d < numAxial; d++){
-							const nodeRow = utils.vector(numAxial, () => 0.0);
+						for (let d = 0; d < ndof; d++){
+							const nodeRow = utils.vector(ndof, () => 0.0);
 							nodeRow[d] = dHDX[d][n];
 							b[d].push(...nodeRow);
 						}
+						if (elementType === 'axisymmetric'){
+							b[2].push(rstElementInformation.reference.refH[n] / rstElementInformation.radius, 0.0);
+						}
 						if (numShear === 1){
-							const nodeRow = [dHDX[1][n], dHDX[0][n]];
-							if (numAxial === 3) nodeRow.push(0.0);//bug in 3D if only works for axisymetric ?
-							b[numAxial].push(...nodeRow);
+							b[numAxial].push(dHDX[1][n], dHDX[0][n]);
 						}else{
 							for (let i = 0; i < numShear; i++)// in fact numShear = dimension = 3 in this case
 								for (let j = 0; j < dimension; j++)

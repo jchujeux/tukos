@@ -96,7 +96,7 @@ define(["tukos/utils", "tukos/maths/matrices"],
 			return {reference: rstReferenceInformation, element: element};
 		},
 		jacobian: function(rstElementInformation){
-			return rstElementInformation.jacobian || (rstElementInformation.jacobian = rstElementInformation.element.nodalCoordinates().map((a) => rstElementInformation.reference.dHRefDXRef.map((b) => matrices.dotProduct(a,b))));
+			return rstElementInformation.jacobian || (rstElementInformation.jacobian = rstElementInformation.element.elementNodalCoordinates().map((a) => rstElementInformation.reference.dHRefDXRef.map((b) => matrices.dotProduct(a,b))));
 		},
 		_jacobian: function(dHRefDXRef, nodalCoordinates){
 			return nodalCoordinates.map((a) => dHRefDXRef.map((b) => matrices.dotProduct(a,b)));
@@ -107,16 +107,12 @@ define(["tukos/utils", "tukos/maths/matrices"],
 		jacobianInverse: function(rstElementInformation){
 			return matrices.sqrInverse(this.jacobian(rstElementInformation), this.jacobianDeterminant(rstElementInformation));
 		},
-		_dHDX: function(rst, optionalNodes, nodalCoordinates){//used in diagramUtils for solutionGradient, as nodal coordinates are in the svg space in that case, and not global coordinates.
+		_dHDX: function(rst, optionalNodes, nodalCoordinates){//used in diagramsSvgBuilder for solutionGradient, as nodal coordinates are in the svg space in that case, and not global coordinates.
 			const dHRefDXRef = this.dHRefDXRef(rst, optionalNodes), jacobian = this._jacobian(dHRefDXRef, nodalCoordinates), jacobianInverse = matrices.sqrInverse(jacobian, matrices.sqrDeterminant(jacobian));
 			return  matrices.asyMultiply(jacobianInverse, dHRefDXRef);
 		},
 		dHDX: function(rstElementInformation){
 			const {reference, element} = rstElementInformation, dHDX = matrices.asyMultiply(this.jacobianInverse(rstElementInformation), reference.dHRefDXRef);
-			if (element.group.elementType === 'axisymmetric'){
-				const radius = this.refHValue(reference.refH, element.nodes, element.group.global.nodes.coordinates[0]);
-				dHDX.concat(reference.refH.map((h) => h / radius));
-			}
 			return dHDX;
 		},
 		refHValue: function(refH, globalNodesIndexes, globalNodalValue){

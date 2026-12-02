@@ -13,12 +13,12 @@ define(["dojo/colors", "tukos/svg/SvgString", "tukos/svg/utils", "tukos/utils", 
 			return id;
 		},
 		setSvgNodes: function(nodesCoordinates, svgSize, svgMargin){
-			const dimension = nodesCoordinates.length, numNodes = nodesCoordinates[0].length, minMaxCoordinates = [];
+			const dimension = nodesCoordinates.length, projectedDimension = Math.min(dimension, 2), numNodes = nodesCoordinates[0].length, minMaxCoordinates = [];
 			for (let i = 0; i < dimension; i++){
 				minMaxCoordinates[i] = [Number.MAX_VALUE, Number.MIN_VALUE];
 			}
 			for (let n = 0; n < numNodes; n++){
-				for (let i = 0; i < dimension; i++){
+				for (let i = 0; i < projectedDimension; i++){
 					const coordinate = nodesCoordinates[i][n];
 					if (coordinate < minMaxCoordinates[i][0]){
 						minMaxCoordinates[i][0] = coordinate;
@@ -35,13 +35,13 @@ define(["dojo/colors", "tukos/svg/SvgString", "tukos/svg/utils", "tukos/utils", 
 			const scaleFactor = Math.min(...scaleFactors), svgNodes = [[], []];
 			for (let n = 0; n < numNodes; n++){
 				svgNodes[0].push(svgMargin + scaleFactor * (nodesCoordinates[0][n] - minMaxCoordinates[0][0]));
-				svgNodes[1].push(svgMargin + scaleFactor * (minMaxCoordinates[1][1] - nodesCoordinates[1][n]));
+				svgNodes[1].push(svgMargin + (dimension >= 2 ? scaleFactor * (minMaxCoordinates[1][1] - nodesCoordinates[1][n]) : 10));
 			}
 			return {minMaxCoordinates: minMaxCoordinates, scaleFactor: scaleFactor, svgNodes: svgNodes};
 		},
 
 		buildMeshDiagram: function(nodesCoordinates, groupsDescription, isSourceMesh, diagramOptions, nodalSolution, dofNames){
-			const svgSize = [diagramOptions.width || 1600, diagramOptions.height || 400], svgMargin = diagramOptions.margin || 10, {minMaxCoordinates, scaleFactor, svgNodes} = this.setSvgNodes(nodesCoordinates, svgSize, svgMargin);
+			const svgSize = [diagramOptions.width || 1600, diagramOptions.height || 700], svgMargin = diagramOptions.margin || 10, {minMaxCoordinates, scaleFactor, svgNodes} = this.setSvgNodes(nodesCoordinates, svgSize, svgMargin);
 			let elementsFillInformation, isoValuesInformation, arrowsInformation;
 			if (nodalSolution){
 				elementsFillInformation = this.initializeSolutionElementsFill(nodalSolution, dofNames, diagramOptions);
@@ -52,10 +52,10 @@ define(["dojo/colors", "tukos/svg/SvgString", "tukos/svg/utils", "tukos/utils", 
 			const draw = new SvgString({width: svgSize[0], height: svgSize[1]}), textGroup = draw.group();
 
 			this.drawNodesText(svgNodes, diagramOptions, draw, textGroup);
-			this.addNodalContributionToArrows(arrowsInformation, svgNodes, nodalSolution, dofNames, diagramOptions);
+			this.addNodalContributionToArrows(arrowsInformation, svgNodes, nodalSolution, nodesCoordinates.length, dofNames, diagramOptions);
 			
 			for (let groupDescription of groupsDescription){
-				const dimension = groupDescription.dimension, numberOfMandatoryNodes = isoUtils.numberOfMandatoryNodes(dimension), groupId = groupDescription.groupId;
+				const dimension = groupDescription.refEltDimension || groupDescription.dimension, numberOfMandatoryNodes = isoUtils.numberOfMandatoryNodes(dimension), groupId = groupDescription.groupId;
 				let elementId = 0;
 				for (let element of isSourceMesh ? [{nodes: groupDescription.parentNodesIndexes, optionalNodes: groupDescription.optionalNodes}] : groupDescription.elements){
 					elementId += 1;
@@ -290,12 +290,12 @@ define(["dojo/colors", "tukos/svg/SvgString", "tukos/svg/utils", "tukos/utils", 
 				return false;
 			}
 		},
-		addNodalContributionToArrows: function(arrowsDescriptions, svgNodes, nodalSolution, dofNames, diagramOptions){
+		addNodalContributionToArrows: function(arrowsDescriptions, svgNodes, nodalSolution, dimension, dofNames, diagramOptions){
 			if (diagramOptions.nodalArrows){
 				const self = this, numNodes = svgNodes[0].length;
 				for (let n = 0; n < numNodes; n++){
 					utils.forEach(diagramOptions.nodalArrows, function(description, name){//nodalSolution[this.getNodalSolutionId(diagramOptions.fill.dof, dofNames)]
-						const components = [nodalSolution[self.getNodalSolutionId(description.dofs[0], dofNames)][n], nodalSolution[self.getNodalSolutionId(description.dofs[1], dofNames)][n]];	
+						const components = [nodalSolution[self.getNodalSolutionId(description.dofs[0], dofNames)][n], dimension === 1 ? 0 : nodalSolution[self.getNodalSolutionId(description.dofs[1], dofNames)][n]];	
 						arrowsDescriptions[name].values.push({origin: [svgNodes[0][n], svgNodes[1][n]], components: components});
 						arrowsDescriptions[name].description.maxComponentsNorm = Math.max(arrowsDescriptions[name].description.maxComponentsNorm, matrices.norm(components));
 					});

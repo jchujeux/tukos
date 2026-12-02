@@ -1,29 +1,20 @@
 "use strict";
-define(["dojo/dom", "dojo/dom-attr", "dojo/_base/lang", "dojo/string", "dojo/json5", "dojo/when", "dojo/promise/all", "tukos/utils", "tukos/widgetUtils", "tukos/objects/modeling/isoparametricElementUtils", "tukos/objects/modeling/meshes/diagramsUtils", "tukos/objects/modeling/localActionsUtils",
-	  "tukos/objects/modeling/rheologies/rheologiesLoader",	 "tukos/PageManager"], 
-function(dom, domAtt, lang, string, JSON5, when, all, utils, wutils, isoUtils, diagramsUtils, localActionsUtils, rheologiesLoader, Pmg){
+define(["dojo/dom", "dojo/dom-attr", "dojo/_base/lang", "dojo/string", "dojo/json5", "dojo/when", "dojo/promise/all", "tukos/utils", "tukos/widgetUtils", "tukos/objects/modeling/meshes/diagramsSvgBuilder", 
+		"tukos/objects/modeling/localActionsUtils", "tukos/objects/modeling/rheologies/rheologiesLoader",	 "tukos/PageManager"], 
+function(dom, domAtt, lang, string, JSON5, when, all, utils, wutils, diagramsSvgBuilder, localActionsUtils, rheologiesLoader, Pmg){
 	return {
-		processDiagram: function(form, nodesCoordinates, groupsDescription, widgetDiagramName, sourceMesh, nodalSolutions){
-			const diagramEditor = form.getWidget(widgetDiagramName), diagramEditorValue = diagramEditor.get('value'), diagramOptions = diagramEditor.get('diagramOptions'), id = form.valueOf('id'), diagramDomId = (id || utils.uniqueId()) + widgetDiagramName;
-			if (utils.empty(diagramEditorValue)){
-				form.setValueOf(widgetDiagramName, string.substitute('<div id="${diagramDomId}" style="text-align: center;"></div>', {diagramDomId: diagramDomId}));
-			}else if (id){
-				if (!diagramEditorValue.includes(diagramDomId) && diagramEditorValue.includes(widgetDiagramName + '"')){// need to replace the diagramDomId generated with a uniqueId with the one with the itemId
-					const newDiagramEditorValue = diagramEditorValue.replace(/([^"]*meshdiagram)/, id + widgetDiagramName);
-					form.setValueOf(widgetDiagramName, newDiagramEditorValue);
-				}
-			}
-			if (nodalSolutions){
-				diagramsUtils.buildMeshDiagram(nodesCoordinates, groupsDescription, diagramDomId, sourceMesh, diagramOptions ? JSON5.parse(diagramOptions) : {}, nodalSolutions, form.getWidget('dofnames').collection.fetchSync());
-			}else{
-				diagramsUtils.buildMeshDiagram(nodesCoordinates, groupsDescription, diagramDomId, sourceMesh, diagramOptions ? JSON5.parse(diagramOptions) : {});
-			}
+		processDiagram: function(form, nodesCoordinates, groupsDescription, widgetDiagramName, isSourceMesh){
+			const diagramEditor = form.getWidget(widgetDiagramName), diagramOptions = diagramEditor.get('diagramOptions');
+			const diagramDomId = this.getDiagramDomId(form, widgetDiagramName);
+			const svgString = diagramsSvgBuilder.buildMeshDiagram(nodesCoordinates, groupsDescription, isSourceMesh, diagramOptions ? JSON5.parse(diagramOptions) : {})
+			const domNode = dom.byId(diagramDomId);
+			domAtt.set(domNode, 'innerHTML', svgString);
 			wutils.markAsChanged(form.getWidget(widgetDiagramName));
 		},
 		getDiagramDomId: function(form, widgetDiagramName){
-			const diagramEditor = form.getWidget(widgetDiagramName), diagramEditorValue = diagramEditor.get('value'), diagramOptions = diagramEditor.get('diagramOptions'), id = form.valueOf('id'), diagramDomId = (id || utils.uniqueId()) + widgetDiagramName;
-			if (utils.empty(diagramEditorValue)){
-				form.setValueOf(widgetDiagramName, string.substitute('<div id="${diagramDomId}" style="text-align: center;"></div>', {diagramDomId: diagramDomId}));
+			const diagramEditor = form.getWidget(widgetDiagramName), diagramEditorValue = diagramEditor.get('value'), id = form.valueOf('id'), diagramDomId = (id || (diagramEditorValue.match(/([^"]*)[sg]meshdiagram/) ||[])[1] || utils.uniqueId()) + widgetDiagramName;
+			if (!diagramEditorValue || !diagramEditorValue.match(/([^"]*meshdiagram)/)){
+				form.setValueOf(widgetDiagramName, (diagramEditorValue || '') + `<div id="${diagramDomId}" style="text-align: center;"></div>`);
 			}else if (id){
 				if (!diagramEditorValue.includes(diagramDomId) && diagramEditorValue.includes(widgetDiagramName + '"')){// need to replace the diagramDomId generated with a uniqueId with the one with the itemId
 					const newDiagramEditorValue = diagramEditorValue.replace(/([^"]*meshdiagram)/, diagramDomId);
@@ -76,14 +67,15 @@ function(dom, domAtt, lang, string, JSON5, when, all, utils, wutils, isoUtils, d
 			}
 			return {neq: ieq + 1, equationsIndexes: equations, imposedValues: hasImposedValues ? imposedValues : false};
 		},
-		preProcessNodalRhs: function (form, meshForm, numNodes, ndof, equationIndexes){
-			const equationRhs = utils.vector(equationIndexes.length, () => 0.0), boundariesRhs = utils.toObject(form.getWidget('boundariesrhs').collection.fetchSync(), 'boundaryId', false, false, true),
+		preProcessNodalRhs: function (form, meshForm, numNodes, ndof, neq, equationIndexes){
+			const equationRhs = utils.vector(neq, () => 0.0), boundariesRhs = utils.toObject(form.getWidget('boundariesrhs').collection.fetchSync(), 'boundaryId', false, false, true),
 				  nodalRhs = utils.toObject(form.getWidget('nodalrhs').collection.fetchSync(), 'nodeId', false, false, true);
 		  let combinedRhs = {};
 		  if (!utils.empty(boundariesRhs)){
 		  	const boundariesNodes = utils.toObject(meshForm.getWidget('gboundaries').collection.fetchSync(), 'boundaryId', false, false, true)
 		  	utils.forEach(boundariesRhs, function(boundaryRhs, boundaryId){
-		  		for (let d = 0; d < ndof; d++){
+		  		const dofsRhs = [];
+				for (let d = 0; d < ndof; d++){
 		  			const dofIndex = 'dof' + (d+1), rhs = boundaryRhs[dofIndex];
 		  			if (rhs){
 		  				dofsRhs[dofIndex] = rhs;
@@ -137,20 +129,6 @@ function(dom, domAtt, lang, string, JSON5, when, all, utils, wutils, isoUtils, d
 			return all({...initialValuesTabsSet, ...instantiatingRheologies}).then(function(){
 				return groups;
 			});
-		},
-		postProcessSolution: function(form, global, nodesWidgetName, colNamePrefix){
-			const nodalSolution = localActionsUtils.nodalSolution(global);
-			if (nodalSolution){
-				form.setValueOf(nodesWidgetName, localActionsUtils.postProcessNodes(nodalSolution, colNamePrefix));
-			}else{
-				form.setValueOf(nodesWidgetName, []);
-			}
-			this.processDiagram(form, nodal.coordinates, groups, 'gmeshdiagram', false, nodalSolution);
-		},
-		/*updateSolutionDiagram: function(form, global, nodesWidgetName, colNamePrefix, equationsIndexes){
-			const {nodal, groups} = global, nodalSolution = localActionsUtils.preProcessNodes(form.getWidget(nodesWidgetName).collection.fetchSync(), colNamePrefix);//TO MODIFY
-			global.solution = localActionsUtils.nodalSolutionToEquationSolution(nodalSolution, equationsIndexes);
-			this.processDiagram(form, nodal.coordinates, groups, 'gmeshdiagram', false, nodalSolution);
-		}*/
+		}
 	}
 });

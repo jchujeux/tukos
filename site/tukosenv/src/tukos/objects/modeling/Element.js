@@ -8,7 +8,7 @@ function(declare, JSON5, BaseClass, matrices, isoUtils, IntegrationPoint, utils)
 		refElt,
 		group,*/
 		
-		dofNodesSolutionCache: {}, nodalCoordinatesCache: {},
+		dofNodesSolutionCache: {}, nodalCoordinatesCache: {}, elementNodalCoordinatesCache: {},
 
 		constructor: function constructor(args){
 			this.inherited(constructor, arguments);
@@ -18,22 +18,16 @@ function(declare, JSON5, BaseClass, matrices, isoUtils, IntegrationPoint, utils)
 				this.points[p] = new IntegrationPoint({iPoint: p, element: this});
 			}
 			this.setImposedValues();
-			if (group.elementType === 'truss'){//ignore optional node, and compute the normalized projection of the truss on each global axis
-				this.truss = truss = {length: 0.0, area: this.properties && this.properties.area || group.properties.area};
-				const projectedLengths = [];
-				for (let d = 0; d < group.dimension; d++){
-					projectedLengths[i] = group.global.nodes.coordinates[d][this.nodes[1]] - group.global.nodes.coordinates[d][this.nodes[0]];
-					truss.length += projectedLengths[i] * projectedLengths[i];
-				}
-				truss.length = Math.sqrt(truss.length);
-				truss.projections = projectedLengths.map((x) => x / Length);
-			}
 		},
-		pressure: function(rstElementInformation){
-			const element = rstElementInformation.element, nodesPressure = this.dofNodesPressureCache.element === element 
-				? this.dofNodesPressureCache.dofNodesPressure 
-				: (this.dofNodesPressureCache = {element: element, dofNodesPressure: element.nodalDofSolution(element.group.global.solution)}).dofNodesPressure;
-			return rstElementInformation.reference.refH.map((x, n) => x * nodesPressure[n]);
+		getFromCache: function(property, callback, dependingProperty, dependingPropertyValue){
+			if (!this.elementCache){
+				this.elementCache = {element: this};
+				this.elementCache[property] = callback();
+			}else if (!this.elementCache[property] || (dependingProperty && dependingPropertyValue !== this.elementCache[dependingProperty])){
+				this.elementCache[property] = callback();
+				dependingProperty && (this.elementCache[dependingProperty] = dependingPropertyValue);
+			}
+			return this.elementCache[property];
 		},
 		equationsIndexes: function(){
 			const self = this, equationsIndexes = [];
@@ -64,39 +58,36 @@ function(declare, JSON5, BaseClass, matrices, isoUtils, IntegrationPoint, utils)
 				}
 			}
 		},
-		nodalCoordinates: function(){
-			const dimension = this.group.refEltsDimension, nodesLength = this.nodes.length, cache = this.nodalCoordinatesCache;
-			if (cache.element === this){
-				return cache.nodalCoordinates;
-			}else{
-				const nodalCoordinates = [];
+		elementNodalCoordinates: function(){
+			const self = this;
+			return this.getFromCache('elementNodalCoordinates', function(){
+				const group = self.group, dimension = group.dimension, nodes = self.nodes, nodesLength = nodes.length,  nodalCoordinates = [];
 				for (let d = 0; d < dimension; d++){
 					nodalCoordinates.push([]);
 					for (let n = 0; n < nodesLength; n++){
-						 nodalCoordinates[d][n] = this.group.global.nodal.coordinates[d][this.nodes[n]];
+						nodalCoordinates[d][n] = group.global.nodal.coordinates[group.globalDirections[d]][nodes[n]];
 					}
 				}
-				this.dofNodesSolutionCache = {element: this, nodalCoordinates: nodalCoordinates};
-				return nodalCoordinates;
-			}
+				if (group.globalDirections.length !== group.refEltDimension){
+					return group.material.elementNodalCoordinates(self, nodalCoordinates);
+				}else{
+					return nodalCoordinates;
+				}
+			});
 		},
 		nodalDofSolution: function(){
-			const globalSolution = this.group.global.solution;
+			const self = this, group = this.group, globalSolution = group.global.solution;
 			if (globalSolution){
-				const cache = this.dofNodesSolutionCache;
-				if (cache.element === this && cache.globalSolution === globalSolution){
-					return cache.dofNodesSolution;
-				}else{
-					const self = this, group = this.group, solutionValues = [], equationsIndexes = this.equationsIndexes();
+				return this.getFromCache('nodalDofSolution', function(){
+					const solutionValues = [], equationsIndexes = self.equationsIndexes();
 					self.nodes.forEach(function(nGlobal, nLocal){
 						group.globalDofs.forEach(function(dGlobal, dLocal){
 							const index = dLocal+nLocal*group.ndof, equationIndex = equationsIndexes[index];
 							solutionValues[index] = equationIndex >= 0 ? (globalSolution && globalSolution[equationIndex] || 0.0) : (self.imposedValues ? (self.imposedValues[index] || 0.0) : 0.0);
 						});
 					});
-					this.dofNodesSolutionCache = {element: this, globalSolution: globalSolution, dofNodesSolution: solutionValues};
 					return solutionValues;
-				}
+					}, 'globalSolution', globalSolution);
 			}else{
 				return undefined;
 			}

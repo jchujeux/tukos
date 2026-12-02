@@ -575,7 +575,7 @@ function(declare, lang, when, Editor, utils, dutils, eutils, sutils, wutils, mut
                 this.dirty = {};
             }else if(value instanceof Array){//a new  memory store needs to be filled in with the array value
             	if (this.form.markIfChanged && this.initialId){// is to be considered as a change, not reflecting then server store content
-            		var rowsToDelete = [];
+            		/*var rowsToDelete = [];
             		this.store.forEach(lang.hitch(this, function(row){
             			for (var r in value){
             				var rValue = value[r];
@@ -589,9 +589,12 @@ function(declare, lang, when, Editor, utils, dutils, eutils, sutils, wutils, mut
             			rowsToDelete.push(row);
             		}));
             		this.deleteRows(rowsToDelete, true);
-					this.deleted = [];
+					this.deleted = [];*/
 					this.maxId = this.maxServerId = this.newRowPrefixId = 0;
-					this.deleted = [{'id': '~all', '~delete': true}];
+					if (this.form.valueOf('id')) this.deleted = [{'id': '~all', '~delete': true}];
+					this.store.setData([]);
+					this.dirty = {};
+					this.set('collection', this.store.getRootCollection());
             		for (var r in value){
             			this.addRow(null, value[r]);
             		}

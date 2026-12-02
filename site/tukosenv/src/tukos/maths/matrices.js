@@ -4,13 +4,13 @@ define(["tukos/utils"],
 			const tolerance = 1.0E-8;
 	return {
 		dotProduct: function(a,b){
-			return a.reduce((r, a, i) => r += a*b[i], 0);
+			return a.reduce((r, a, i) => r + a*b[i], 0);
 		},
 		norm: function(a){
-			return Math.sqrt(a.reduce((r,a) => a**2, 0));
+			return Math.sqrt(a.reduce((r,a) => r + a**2, 0));
 		},
 		squareDistance: function(a,b){
-			return a.reduce((r, a, i) => r += (a - b[i])**2, 0);
+			return a.reduce((r, a, i) => r + (a - b[i])**2, 0);
 		},
 		distance: function(a,b){
 			return Math.sqrt(this.squareDistance(a,b));

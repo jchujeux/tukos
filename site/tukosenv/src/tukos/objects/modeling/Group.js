@@ -10,30 +10,27 @@ function(declare, JSON5, BaseClass, modeling, Element, rheologiesLoader, isoUtil
 			this.refElts = {};
 			this.dimension = this.dimension || this.global.dimension;
 			this.ndof = this.ndof || this.global.ndof;
-			this.globalDirections = this.globalDirections || utils.vector(this.dimension, (v, i) => i);
-			this.globalDofs = this.globalDofs || utils.vector(this.ndof, (v, i) => i);
+			this.globalDirections = this.globalDirections ? JSON5.parse(this.globalDirections).map(x => x-1) : utils.vector(this.dimension, (v, i) => i);
+			this.globalDofs = this.globalDofs ? JSON5.parse(this.globalDofs).map(x => x-1) : utils.vector(this.ndof, (v, i) => i);
 			if ((this.global.properties || {}).gravityDirection){
 				this.gravityDirection = [];
 				this.globalDirections.forEach(function(direction){
 					self.gravityDirection.push(self.global.properties.gravityDirection[direction]);
 				})
 			}
-			this.refEltsDimension = modeling.refEltsDimensions[this.elementType] || this.dimension;
+			this.refEltDimension = modeling.refEltsDimensions[this.elementType] || this.dimension;
 			this.integrationOrder = this.integrationOrder ? JSON5.parse(this.integrationOrder) : 2;
 			if (Number.isInteger(this.integrationOrder)){
-				this.integrationOrder = utils.vector(this.refEltsDimension, () => this.integrationOrder);
+				this.integrationOrder = utils.vector(this.refEltDimension, () => this.integrationOrder);
 			}
 			const rheologyClass = rheologiesLoader.module(this.problemType, this.rheologyType, this.elementType);
 			this.material = new rheologyClass(this.materialProperties);
 			this.material.group = this;
 			if (this.material){
-				this.cSky = this.material.cSky(this.refEltsDimension);
 				if (this.properties){
 					this.properties = JSON5.parse(this.properties);
-					if (this.properties.rhs === 'gravity' && !this.gravityDirection){
-						//Pmg.addFeedback(Pmg.message('grouprhsgravitynoglobalgravitydirection'), null, null, true);
-					}
 				}
+				this.cSky = this.material.cSky(this.refEltDimension);
 				this.rhs = this.material.rhs(this);
 			}
 			this.integrationPoints = mathUtils.gaussPointsAndWeights(this.integrationOrder);

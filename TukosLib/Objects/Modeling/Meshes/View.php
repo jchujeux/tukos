@@ -11,15 +11,19 @@ class View extends AbstractView {
     function __construct($objectName, $translator=null){
         parent::__construct($objectName, $translator, 'Parent', 'Description');
         $isMobile = Tfk::$registry->isMobile;
+        $coordsStoreEditAtts = ['formatType' => 'number', 'formatOptions' => ['pattern' => '#.###'], 'editorArgs' => ['style' => ['width' => '3em'], 'constraints' => $isMobile ? ['pattern' => '#000.0'] : ['pattern' => '#.####']]];
+        $customizableAtts = [
+            'diagramOptions' => ['att' => 'diagramOptions', 'type' => 'TukosTextarea', 'name' => $this->tr('diagramOptions'), 'atts' => ['style' => ['width' => "500px"]]],
+        ];
         $customDataWidgets = [
             'name' => ['atts' => ['edit' => ['style' => ['width' => '40em']]]],
             'comments' => ['atts' => ['edit' => ['width' => '800px', 'height' => '100px']]],
             'snodes' => ViewUtils::JsonGrid($this, 'Nodes', [
                 'rowId' => ['field' => 'rowId', 'label' => '', 'width' => 40, 'className' => 'dgrid-header-col', 'hidden' => true],
                 'nodeId'=> ViewUtils::tukosNumberBox($this, 'nodeid', ['atts' => ['storeedit' => ['editorArgs' => ['style' => ['width' => '3em']]]]]),
-                'coord1'=> ViewUtils::tukosNumberBox($this, 'xcoord', ['atts' => ['storeedit' => ['editorArgs' => ['style' => ['width' => '3em'], 'constraints' => $isMobile ? ['pattern' => '#000.0'] : ['pattern' => '#.##']]]]]),
-                'coord2'=> ViewUtils::tukosNumberBox($this, 'ycoord', ['atts' => ['storeedit' => ['editorArgs' => ['style' => ['width' => '3em'], 'constraints' => $isMobile ? ['pattern' => '#000.0'] : ['pattern' => '#.##']]]]]),
-                'coord3'=> ViewUtils::tukosNumberBox($this, 'zcoord', ['atts' => ['storeedit' => ['editorArgs' => ['style' => ['width' => '3em'], 'constraints' => $isMobile ? ['pattern' => '#000.0'] : ['pattern' => '#.##']]]]])
+                'coord1'=> ViewUtils::tukosNumberBox($this, 'xcoord', ['atts' => ['storeedit' => $coordsStoreEditAtts]]),
+                'coord2'=> ViewUtils::tukosNumberBox($this, 'ycoord', ['atts' => ['storeedit' => $coordsStoreEditAtts]]),
+                'coord3'=> ViewUtils::tukosNumberBox($this, 'zcoord', ['atts' => ['storeedit' => $coordsStoreEditAtts]])
             ], ['atts' => ['edit' => ['maxHeight' => '300px', 'tukosTooltip' => ['label' => 'Hello', 'onClickLink' => ['label' => $this->tr('help'), 'name' => 'ModelingMeshesSnodesTukosTooltip']],
             ]]]),
             's1dgroups' => ViewUtils::JsonGrid($this, '1dgroups', [
@@ -139,8 +143,8 @@ class View extends AbstractView {
                 'node19'=> ViewUtils::tukosNumberBox($this, 'node19 (optional)', ['atts' => ['storeedit' => ['editorArgs' => ['style' => ['width' => '3em']]]]]),
                 'node20'=> ViewUtils::tukosNumberBox($this, 'node20 (optional)', ['atts' => ['storeedit' => ['editorArgs' => ['style' => ['width' => '3em']]]]]),
             ], ['atts' => ['edit' => ['maxHeight' => '300px']]]),
-            'smeshdiagram' => ViewUtils::lazyEditor($this, 'SourceMeshDiagram', ['atts' => ['edit' => ['width' => '400px', 'height' => '400px'], 'overview' => ['hidden' => true]]]),
-            'gmeshdiagram' => ViewUtils::lazyEditor($this, 'GeneratedMeshDiagram', ['atts' => ['edit' => ['width' => '400px', 'height' => '400px'], 'overview' => ['hidden' => true]]]),
+            'smeshdiagram' => ViewUtils::lazyEditor($this, 'SourceMeshDiagram', ['atts' => ['edit' => ['width' => '400px', 'height' => '400px', 'customizableAtts' => $customizableAtts], 'overview' => ['hidden' => true]]]),
+            'gmeshdiagram' => ViewUtils::lazyEditor($this, 'GeneratedMeshDiagram', ['atts' => ['edit' => ['width' => '400px', 'height' => '700px', 'customizableAtts' => $customizableAtts], 'overview' => ['hidden' => true]]]),
         ];
         $this->customize($customDataWidgets);
     }    

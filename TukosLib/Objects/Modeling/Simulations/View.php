@@ -27,7 +27,7 @@ class View extends AbstractView {
             'linearity' => ViewUtils::storeSelect('linearity', $this, 'Linearity', [true, 'ucfirst', false, false, false], ['atts' => ['edit' => ['onChangeLocalAction' => ['nodalsolution' => ['value' => 'return [];']]]]]),
             'nonlinearoptions'=> ViewUtils::textArea($this, 'Nonlinearoptions', ['atts' => ['edit' => ['style' => ['width' => '20em'], 'onChangeLocalAction' => ['nodalsolution' => ['value' => 'return [];']]]]]),
             'timedependency' => ViewUtils::storeSelect('timeDependency', $this, 'Timedependency', [true, 'ucfirst', false, false, false], ['atts' => ['edit' =>['onChangeLocalAction' => ['nodalsolution' => ['value' => 'return [];']]]]]),
-            'meshid'    => ViewUtils::objectSelect($this, 'meshid', 'mdlmeshes', ['atts' => ['edit' => ['onChangeLocalAction' => ['nodalsolution' => ['collection' => 'return [];'], 'gmeshdiagram' => ['value' => 'return "";']]], 'storeedit' => ['width' => 100]]]),
+            'meshid'    => ViewUtils::objectSelect($this, 'meshid', 'mdlmeshes', ['atts' => ['edit' => ['onChangeLocalAction' => ['nodalsolution' => ['value' => 'return [];'], 'gmeshdiagram' => ['value' => 'return "";']]], 'storeedit' => ['width' => 100]]]),
             'properties'=> ViewUtils::textArea($this, 'Globalproperties', ['atts' => ['edit' => ['style' => ['width' => '20em'], 'onChangeLocalAction' => ['nodalsolution' => ['value' => 'return [];']]]]]),
             'dofnames' => ViewUtils::JsonGrid($this, 'Dofnames', [
                 'rowId' => ['field' => 'rowId', 'label' => '', 'width' => 40, 'className' => 'dgrid-header-col', 'hidden' => true],

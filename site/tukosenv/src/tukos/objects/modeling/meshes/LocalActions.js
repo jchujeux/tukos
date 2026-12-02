@@ -102,10 +102,10 @@ function(declare, string, utils, wutils, matrices, isoUtils, localActionsUtils, 
 				drillDownDirection(steps.length);
 				groupDescription.elements = elements;
 			}
+			localActionsHiUtils.processDiagram(this.form, parentsNodesCoordinates, groupsDescription, 'smeshdiagram', true);
 			this.postProcessNewNodes(newNodesCoordinates, boundariesConditionsNodes);
 			this.postProcessGroupsDescriptions(groupsDescription);
-			this.processsMeshDiagram(parentsNodesCoordinates, groupsDescription);
-			this.processgMeshDiagram(newNodesCoordinates, groupsDescription);
+			localActionsHiUtils.processDiagram(this.form, newNodesCoordinates, groupsDescription, 'gmeshdiagram', false);
 		},
 		preProcessParentsNodes: function(){
 			return localActionsUtils.preProcessNodes(this.form.getWidget('snodes').collection.fetchSync(), 'coord');
@@ -147,12 +147,6 @@ function(declare, string, utils, wutils, matrices, isoUtils, localActionsUtils, 
 					this.form.setValueOf('g' + dimension + 'dgroups', newGridsValues[dimension]);
 				}
 			}
-		},
-		processsMeshDiagram: function(nodesCoordinates, groupsDescription){
-			localActionsHiUtils.processDiagram(this.form, nodesCoordinates, groupsDescription, 'smeshdiagram', true);
-		},
-		processgMeshDiagram: function(newNodesCoordinates, groupsDescription){
-			localActionsHiUtils.processDiagram(this.form, newNodesCoordinates, groupsDescription, 'gmeshdiagram', false);
 		},
 		buildGroupsSharedNodes: function(groupsDescription){
 			const groupsShared = [];
@@ -218,7 +212,7 @@ function(declare, string, utils, wutils, matrices, isoUtils, localActionsUtils, 
 					for (const shared of groupSharedNodes){//this only works for groups with same dimension
 						const sharingGroup = shared.groups[1], sharingNodes = shared.nodes[1], sharedNodes = shared.nodes[0];
 						if (sharingGroup.elements && utils.haveSameValues(sharedNodes, downstreamNodes.mandatory) && utils.haveSameValues(sharingNodes, upstreamNodes.mandatory)){// we are at a downstream shared interface for that direction: add optional node if needed, and if the other group has odes defined, reus
-							upstreamNodes.optional.forEach(function(node, index){
+							upstreamNodes.optional && upstreamNodes.optional.forEach(function(node, index){
 								if (sharingGroup.optionalNodes.includes(node)){
 									const optionalNode = downstreamNodes.optional[index];
 									if (!element.optionalNodes.includes(optionalNode)){
@@ -261,7 +255,7 @@ function(declare, string, utils, wutils, matrices, isoUtils, localActionsUtils, 
 					for (const shared of groupSharedNodes){//this only works for groups with same dimension
 						const sharingGroup = shared.groups[1], sharingNodes = shared.nodes[1], sharedNodes = shared.nodes[0];
 						if (sharingGroup.elements && utils.haveSameValues(sharedNodes, upstreamNodes.mandatory) && utils.haveSameValues(sharingNodes, downstreamNodes.mandatory)){//we are at a downstream shared interface for that direction: add optional node if needed, and if the other group has nodes defined, reus
-							downstreamNodes.optional.forEach(function(node, index){
+							downstreamNodes.optional && downstreamNodes.optional.forEach(function(node, index){
 								if (sharingGroup.optionalNodes.includes(node)){
 									const optionalNode = upstreamNodes.optional[index];
 									if (!element.optionalNodes.includes(optionalNode)){

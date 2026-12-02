@@ -2,7 +2,7 @@ onmessage = (e) => {
 	switch(e.data.action){
 		case 'initialize':
 			const baseUrl = e.data.baseUrl, dojoUrl = baseUrl + (e.data.environment === 'production' ? 'workerdojo/' : '');
-			self.dojoConfig = {async: 1, packages: [{"name":"dojo","location":`${dojoUrl}dojo`}, {"name":"tukos","location":`${baseUrl}tukos`}], has: {"dom": false, "host-browser": false}};
+			self.dojoConfig = {async: 1, packages: [{"name":"dojo","location":`${dojoUrl}dojo`}, {"name":"tukos","location":`${baseUrl}tukos`}], has: {"dom": false, "host-browser": false, "dojo-test-sniff": false, "events-keypress-typed": false}};
 			importScripts(`${self.origin}${dojoUrl}dojo/dojo.js`);
 			self.isReady = true;
 			break;

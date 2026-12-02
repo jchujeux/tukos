@@ -1,5 +1,5 @@
-define(["dojo/_base/declare", "dijit/form/NumberTextBox", "dojox/string/sprintf"], 
-    function(declare, NumberTextBox, sprintf){
+define(["dojo/_base/declare", "dijit/form/NumberTextBox"], 
+    function(declare, NumberTextBox){
     return declare([NumberTextBox], {
 
         _setValueAttr: function(value){

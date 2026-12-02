@@ -36,7 +36,7 @@ function(declare, lang, when, JSON5, localActionsUtils, localActionsHiUtils, uti
 			when(this.getMeshDiagram(), function(meshTab){
 				const meshForm = meshTab.form, groupsMaterialsElements = localActionsHiUtils.preProcessGroupsMaterialsElements(form, meshForm), nodalCoordinates = localActionsUtils.preProcessNodes(meshForm.getWidget('gnodes').collection.fetchSync(), 'coord'), 
 					  numNodes = nodalCoordinates[0].length, ndof = form.valueOf('ndof'), {neq, equationsIndexes, imposedValues} = localActionsHiUtils.preProcessEquationsAndImposedValues(form, meshForm, numNodes, ndof),
-					  nodalRhs = localActionsHiUtils.preProcessNodalRhs(form, meshForm, numNodes, ndof, equationsIndexes);
+					  nodalRhs = localActionsHiUtils.preProcessNodalRhs(form, meshForm, numNodes, ndof, neq, equationsIndexes);
 				let globalProperties = form.valueOf('properties'), nonlinearOptions = form.valueOf('nonlinearoptions');
 				if (globalProperties){
 					globalProperties = JSON5.parse(globalProperties);

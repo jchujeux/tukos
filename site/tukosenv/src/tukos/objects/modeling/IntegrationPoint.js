@@ -5,8 +5,8 @@ function(declare, BaseClass, matrices, isoUtils, utils){
 		/*iPoint, // the index of the integration point in this.element.group.integrationPoints & this.element.refElt
 		element,*/
 
-		dHDXToB: function(dHDX){//applies  the transformation to apply to columns of DHDX to be consistent with C for B(T) . C . B 
-			return this.element.group.material.dHDXToB(dHDX);
+		dHDXToB: function(dHDX, rstElementInformation){//applies  the transformation to apply to columns of DHDX to be consistent with C for B(T) . C . B 
+			return this.element.group.material.dHDXToB(dHDX, rstElementInformation);
 		},
 		rhsToEltRhs: function(rhs, dHDx){
 			const element = this.element, group = element.group
@@ -45,11 +45,15 @@ function(declare, BaseClass, matrices, isoUtils, utils){
 			return rhs;
 		},
 		contributions: function(mode){
-			const element = this.element, group = element.group, rstElementInformation = isoUtils.rstElementInformation(this.element.refElt[this.iPoint], element),
-				  iWeight = group.integrationPoints.weights[this.iPoint], combinedWeight = Math.abs(isoUtils.jacobianDeterminant(rstElementInformation)) * iWeight, c = group.cSky, groupRhs = group.rhs, 
-				  weightedC = {diagIndexes: c.diagIndexes, upper: c.upper.map((x) => x * combinedWeight)};
+			const element = this.element, group = element.group, rstElementInformation = isoUtils.rstElementInformation(this.element.refElt[this.iPoint], element);
+			let iWeight = group.integrationPoints.weights[this.iPoint];
+			if (element.group.elementType === 'axisymmetric'){
+				iWeight *= (rstElementInformation.radius = isoUtils.refHValue(rstElementInformation.reference.refH, element.nodes, element.group.global.nodal.coordinates[0]));
+			}
+			const combinedWeight = Math.abs(isoUtils.jacobianDeterminant(rstElementInformation)) * iWeight, c = group.cSky, groupRhs = group.rhs, 
+			  weightedC = {diagIndexes: c.diagIndexes, upper: c.upper.map((x) => x * combinedWeight)};
 			this.solutionValue = undefined;
-			const dHDx = isoUtils.dHDX(rstElementInformation), bMatrix = this.dHDXToB(dHDx);
+			const dHDx = isoUtils.dHDX(rstElementInformation), bMatrix = this.dHDXToB(dHDx, rstElementInformation);
 			let matrix, rhs;
 			if (mode.matrix){
 				matrix = matrices.aTSkyA(bMatrix, weightedC);

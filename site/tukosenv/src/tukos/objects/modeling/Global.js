@@ -42,13 +42,16 @@ function(declare, BaseClass, Group, utils){
 			for (let c = 0; c < diagIndexes.length; c++){
 				const nextDiagIndex = diagIndexes[c], cEquationIndex = skyEquationsIndexes[c];
 				if (cEquationIndex >= 0){
-					for (let r = c; r >= 0; r--){
-						const rEquationIndex = skyEquationsIndexes[r];
+					//the minimum r is r - nextDiagIndex - diagIndex.
+					let r = c;
+					for (let i = diagIndex; i < nextDiagIndex; i++){
+					//for (let r = c; r >= 0; r--){
+						const rEquationIndex = skyEquationsIndexes[r--];
 						if (rEquationIndex >=0){
 							if (cEquationIndex >= rEquationIndex){
-								cols[cEquationIndex][cEquationIndex - rEquationIndex] = (cols[cEquationIndex][cEquationIndex - rEquationIndex] || 0.0) + upper[diagIndex + c - r];
+								cols[cEquationIndex][cEquationIndex - rEquationIndex] = (cols[cEquationIndex][cEquationIndex - rEquationIndex] || 0.0) + upper[i];
 							}else{
-								cols[rEquationIndex][rEquationIndex - cEquationIndex] = (cols[rEquationIndex][rEquationIndex - cEquationIndex] || 0.0) + upper[diagIndex + c - r];
+								cols[rEquationIndex][rEquationIndex - cEquationIndex] = (cols[rEquationIndex][rEquationIndex - cEquationIndex] || 0.0) + upper[i];
 							}
 						}
 					}
